@@ -11,13 +11,22 @@ const ENV_STYLES: Record<FlagEnvironment, string> = {
   development: "bg-sky-50 text-sky-700 ring-1 ring-sky-200",
 };
 
+const ENV_TABS: Array<{ label: string; value: FlagEnvironment | "all" }> = [
+  { label: "All Environments", value: "all" },
+  { label: "Production", value: "production" },
+  { label: "Staging", value: "staging" },
+  { label: "Development", value: "development" },
+];
+
 export function FlagsConsole() {
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [originLabel, setOriginLabel] = useState(
-    process.env.NEXT_PUBLIC_WORKTREE_SLUG ?? "main",
+    process.env.NEXT_PUBLIC_WORKTREE_SLUG ?? "pr-48",
   );
+  const [envFilter, setEnvFilter] = useState<FlagEnvironment | "all">("all");
+  const [staleOnly, setStaleOnly] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
 
   const [newName, setNewName] = useState("");
@@ -29,14 +38,17 @@ export function FlagsConsole() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const items = await listFlags();
+      const items = await listFlags({
+        env: envFilter === "all" ? undefined : envFilter,
+        stale: staleOnly,
+      });
       setFlags(items);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load flags.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [envFilter, staleOnly]);
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.host) {
@@ -49,7 +61,7 @@ export function FlagsConsole() {
     setError(null);
     try {
       const updated = await updateFlag(flag.id, { enabled: !flag.enabled });
-      setFlags((prev) => prev.map((item) => (item.id === flag.id ? updated : item)));
+      setFlags((prev) => prev.map((item) => (item.id === flag.id ? { ...item, ...updated } : item)));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to toggle flag.");
     }
@@ -91,22 +103,25 @@ export function FlagsConsole() {
   }
 
   const enabledCount = flags.filter((f) => f.enabled).length;
+  const staleCount = flags.filter((f) => f.stale).length;
   const prodCount = flags.filter((f) => f.environment === "production").length;
-  const stagingCount = flags.filter((f) => f.environment === "staging").length;
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-amber-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 font-mono text-sm font-bold text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500 font-mono text-sm font-bold text-white">
               FL
             </div>
             <div>
               <div className="flex items-center gap-2.5">
                 <h1 className="text-lg font-semibold tracking-tight text-slate-900">Flagship</h1>
-                <span className="rounded-full bg-blue-50 px-2.5 py-0.5 font-mono text-xs font-medium text-blue-700 ring-1 ring-blue-200">
+                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-mono text-xs font-medium text-amber-800 ring-1 ring-amber-300">
                   {originLabel}
+                </span>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                  PR #48 · Env &amp; Stale Filters
                 </span>
               </div>
               <p className="text-xs text-slate-500">
@@ -126,7 +141,7 @@ export function FlagsConsole() {
             <button
               type="button"
               onClick={() => setShowCreate((prev) => !prev)}
-              className="rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              className="rounded-lg bg-amber-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-amber-700"
             >
               {showCreate ? "Close" : "+ New Flag"}
             </button>
@@ -138,7 +153,7 @@ export function FlagsConsole() {
         <section className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Total Flags
+              Visible Flags
             </p>
             <p className="mt-1 text-2xl font-semibold text-slate-900">{flags.length}</p>
           </div>
@@ -152,16 +167,47 @@ export function FlagsConsole() {
             </p>
             <p className="mt-1 text-2xl font-semibold text-rose-600">{prodCount}</p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Staging</p>
-            <p className="mt-1 text-2xl font-semibold text-amber-600">{stagingCount}</p>
+          <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+            <p className="text-xs font-medium uppercase tracking-wider text-amber-700">
+              Stale (&gt;30d)
+            </p>
+            <p className="mt-1 text-2xl font-semibold text-amber-700">{staleCount}</p>
           </div>
+        </section>
+
+        <section className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {ENV_TABS.map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => setEnvFilter(tab.value)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  envFilter === tab.value
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-amber-800">
+            <input
+              type="checkbox"
+              checked={staleOnly}
+              onChange={(e) => setStaleOnly(e.target.checked)}
+              className="h-4 w-4 rounded border-amber-300 accent-amber-600"
+            />
+            Stale flags only (&gt;30d untouched)
+          </label>
         </section>
 
         {showCreate && (
           <form
             onSubmit={handleCreate}
-            className="mb-6 rounded-xl border border-blue-200 bg-white p-5 shadow-xs"
+            className="mb-6 rounded-xl border border-amber-200 bg-white p-5 shadow-xs"
           >
             <h2 className="mb-4 text-sm font-semibold text-slate-900">Create Feature Flag</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -233,7 +279,7 @@ export function FlagsConsole() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50"
               >
                 {submitting ? "Creating..." : "Create Flag"}
               </button>
@@ -258,7 +304,7 @@ export function FlagsConsole() {
             <div className="px-6 py-12 text-center text-sm text-slate-500">Loading flags...</div>
           ) : flags.length === 0 ? (
             <div className="px-6 py-12 text-center text-sm text-slate-500">
-              No feature flags found. Create your first flag to get started.
+              No feature flags match the active filters.
             </div>
           ) : (
             <ul className="divide-y divide-slate-200">
@@ -278,6 +324,11 @@ export function FlagsConsole() {
                       >
                         {environmentLabel(flag.environment)}
                       </span>
+                      {flag.stale && (
+                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-300">
+                          Stale · Candidate for cleanup
+                        </span>
+                      )}
                     </div>
                     {flag.description && (
                       <p className="mt-1 text-sm text-slate-600">{flag.description}</p>
