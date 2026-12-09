@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+.env.local
+.vscode/.chrome-profile/
+CLAUDE.md
+.github/copilot-instructions.md
+.DS_Store
+next-env.d.ts
