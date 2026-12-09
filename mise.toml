@@ -10,7 +10,7 @@ idiomatic_version_file_enable_tools = ["node"]
 activate_aggressive = true
 
 [tasks."setup:env"]
-description = "Set up .env.local from ../.env.local or .env.local.example with worktree-aware API URL"
+description = "Set up .env.local from ../.env.local or .env.local.example with exact portless API URL"
 hide = true
 run = '''
 #!/usr/bin/env bash
@@ -32,11 +32,7 @@ else
   cp .env.local.example .env.local
 fi
 
-if [[ "$SLUG" == "main" ]]; then
-  API_URL="https://flags-api.localhost"
-else
-  API_URL="https://${SLUG}.flags-api.localhost"
-fi
+API_URL="$(pnpm --silent portless get flags-api 2>/dev/null || echo "https://${SLUG}.flags-api.localhost")"
 
 cat <<EOF >> .env.local
 
@@ -94,10 +90,10 @@ fi
 [tasks.setup]
 description = "Hydrate a fresh web worktree deterministically"
 run = [
+  'pnpm install --frozen-lockfile --prefer-offline 2>/dev/null || pnpm install',
   { task = "setup:env" },
   { task = "setup:chrome-profile" },
   { task = "setup:agents" },
-  'pnpm install --frozen-lockfile --prefer-offline 2>/dev/null || pnpm install',
 ]
 
 [tasks.dev]
