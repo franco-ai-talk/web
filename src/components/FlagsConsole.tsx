@@ -22,7 +22,9 @@ export function FlagsConsole() {
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [originLabel, setOriginLabel] = useState(process.env.NEXT_PUBLIC_WORKTREE_SLUG ?? "pr-48");
+  const [originLabel, setOriginLabel] = useState(
+    process.env.NEXT_PUBLIC_WORKTREE_SLUG ?? "feat-stale-flag-filters",
+  );
   const [envFilter, setEnvFilter] = useState<FlagEnvironment | "all">("all");
   const [staleOnly, setStaleOnly] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
