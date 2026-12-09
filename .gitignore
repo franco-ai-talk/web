@@ -7,3 +7,4 @@ CLAUDE.md
 .github/copilot-instructions.md
 .DS_Store
 next-env.d.ts
+*.tsbuildinfo

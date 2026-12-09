@@ -15,9 +15,7 @@ export function FlagsConsole() {
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [originLabel, setOriginLabel] = useState(
-    process.env.NEXT_PUBLIC_WORKTREE_SLUG ?? "main",
-  );
+  const [originLabel, setOriginLabel] = useState(process.env.NEXT_PUBLIC_WORKTREE_SLUG ?? "main");
   const [showCreate, setShowCreate] = useState(false);
 
   const [newName, setNewName] = useState("");
@@ -166,7 +164,10 @@ export function FlagsConsole() {
             <h2 className="mb-4 text-sm font-semibold text-slate-900">Create Feature Flag</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600" htmlFor="flag-name">
+                <label
+                  className="mb-1 block text-xs font-medium text-slate-600"
+                  htmlFor="flag-name"
+                >
                   Name
                 </label>
                 <input
