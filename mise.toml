@@ -10,7 +10,7 @@ idiomatic_version_file_enable_tools = ["node"]
 activate_aggressive = true
 
 [tasks."setup:env"]
-description = "Set up .env.local from ../.env.local or .env.local.example with exact portless API URL"
+description = "Set up .env.local from ../.env.local or .env.local.example with worktree-aware portless API URL"
 hide = true
 run = '''
 #!/usr/bin/env bash
@@ -32,15 +32,43 @@ else
   cp .env.local.example .env.local
 fi
 
-API_URL="$(pnpm --silent portless get flags-api 2>/dev/null || echo "https://${SLUG}.flags-api.localhost")"
+if [[ "$SLUG" == "main" ]]; then
+  API_URL="https://flags-api.localhost"
+else
+  API_URL="https://${SLUG}.flags-api.localhost"
+fi
 
-cat <<EOF >> .env.local
+python3 - .env.local "$SLUG" "$API_URL" <<'PY'
+import sys
 
-# Auto-injected by mise setup (worktree: $SLUG)
-WORKTREE_SLUG=$SLUG
-NEXT_PUBLIC_WORKTREE_SLUG=$SLUG
-NEXT_PUBLIC_API_URL=$API_URL
-EOF
+path, slug, api_url = sys.argv[1], sys.argv[2], sys.argv[3]
+updates = {
+    "WORKTREE_SLUG": slug,
+    "NEXT_PUBLIC_WORKTREE_SLUG": slug,
+    "NEXT_PUBLIC_API_URL": api_url,
+}
+
+with open(path, "r", encoding="utf-8") as f:
+    lines = f.read().splitlines()
+
+seen = set()
+out = []
+for line in lines:
+    key = line.split("=", 1)[0].strip() if "=" in line and not line.lstrip().startswith("#") else None
+    if key in updates:
+        if key not in seen:
+            out.append(f"{key}={updates[key]}")
+            seen.add(key)
+    else:
+        out.append(line)
+
+for key, value in updates.items():
+    if key not in seen:
+        out.append(f"{key}={value}")
+
+with open(path, "w", encoding="utf-8") as f:
+    f.write("\n".join(out) + "\n")
+PY
 '''
 
 [tasks."setup:chrome-profile"]
@@ -90,10 +118,10 @@ fi
 [tasks.setup]
 description = "Hydrate a fresh web worktree deterministically"
 run = [
-  'pnpm install --frozen-lockfile --prefer-offline 2>/dev/null || pnpm install',
   { task = "setup:env" },
   { task = "setup:chrome-profile" },
   { task = "setup:agents" },
+  'pnpm install --frozen-lockfile --prefer-offline 2>/dev/null || pnpm install',
 ]
 
 [tasks.dev]
