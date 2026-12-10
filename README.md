@@ -25,10 +25,9 @@ mise run check   # typecheck + lint + unit tests
 
 ## Environment Variables
 
-Hydrated automatically into `.env.local` by `mise run setup`:
+Hydrated automatically into `.env.local` by `mise run setup` via `portless get`:
 
 - `NEXT_PUBLIC_API_URL` - Matching `flags-api` worktree URL (e.g. `https://feat-flag-rollouts.flags-api.localhost`)
-- `NEXT_PUBLIC_WORKTREE_SLUG` - Current branch slug displayed in the console header
 
 ## Project Layout
 

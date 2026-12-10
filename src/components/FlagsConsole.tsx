@@ -15,7 +15,7 @@ export function FlagsConsole() {
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [originLabel, setOriginLabel] = useState(process.env.NEXT_PUBLIC_WORKTREE_SLUG ?? "main");
+  const [originLabel, setOriginLabel] = useState("web.localhost");
   const [showCreate, setShowCreate] = useState(false);
 
   const [newName, setNewName] = useState("");
