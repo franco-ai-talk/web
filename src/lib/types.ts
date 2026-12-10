@@ -8,6 +8,7 @@ export interface FeatureFlag {
   enabled: boolean;
   environment: FlagEnvironment;
   updatedAt: string;
+  stale?: boolean;
 }
 
 export interface CreateFlagInput {
